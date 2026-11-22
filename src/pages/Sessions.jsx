@@ -103,8 +103,9 @@ export default function Sessions() {
   const byStatus = !code && status ? byCode.filter((session) => session.status === status) : byCode;
   const periodReady = Boolean(month) && /^\d{4}$/.test(year);
   const periodError = dateMessage(day, month, year);
-  const byMonth = !code && periodReady ? byStatus.filter((session) => matchesDate(session, "", month, year)) : byStatus;
-  const visible = !code && periodReady && day ? byMonth.filter((session) => matchesDate(session, day, month, year)) : byMonth;
+  const showAllDisputed = status === "disputed";
+  const byMonth = !code && periodReady && !showAllDisputed ? byStatus.filter((session) => matchesDate(session, "", month, year)) : byStatus;
+  const visible = !code && periodReady && day && !showAllDisputed ? byMonth.filter((session) => matchesDate(session, day, month, year)) : byMonth;
   const monthTotals = countBy(byStatus, (session) => {
     const parts = dateParts(session);
     return parts ? `${parts.year}-${pad(parts.month)}` : "";

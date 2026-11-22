@@ -27,6 +27,7 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
   const [preview, setPreview] = useState("");
   const [open, setOpen] = useState(defaultOpen);
   const code = session.session_code;
+  const openDispute = (session.disputes || []).some((row) => !row.resolved);
   const payments = session.payment_methods || [];
   const comments = Array.isArray(session.comments) ? session.comments : [];
   const therapists = session.session_therapists || [];
@@ -49,9 +50,10 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [preview]);
-  const statusOptions = STATUSES.some(([value]) => value === session.status)
+  const knownStatuses = STATUSES.some(([value]) => value === session.status)
     ? STATUSES
     : [[session.status, session.status], ...STATUSES];
+  const statusOptions = knownStatuses.filter(([value]) => value !== "completed" || !openDispute);
 
   async function run(key, action, message) {
     setBusy(key);
@@ -344,6 +346,7 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
             ))}
           </select>
         </label>
+        {openDispute ? <span className="muted">Complete stays unavailable until every dispute is resolved.</span> : null}
         <span className="muted">{formatTime(session.start_time)} – {formatTime(session.end_time)}</span>
       </div>
       {preview ? (
