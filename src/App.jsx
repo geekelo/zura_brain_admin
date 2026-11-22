@@ -8,6 +8,7 @@ import Sessions from "./pages/Sessions";
 import Payments from "./pages/Payments";
 import Comments from "./pages/Comments";
 import AdminNotes from "./pages/AdminNotes";
+import Disputes from "./pages/Disputes";
 import Therapists from "./pages/Therapists";
 import Account from "./pages/Account";
 
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="comments" element={<Comments />} />
         <Route path="notes" element={<AdminNotes />} />
+        <Route path="disputes" element={<Disputes />} />
         <Route path="therapists" element={<Therapists />} />
         <Route path="therapists/:code" element={<Therapists />} />
         <Route path="accounts/:account" element={<Account />} />

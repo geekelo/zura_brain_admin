@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { formatAmount, formatDate } from "../format";
+import { currentPeriod, formatAmount, formatDate } from "../format";
+import { ClientLink, SessionLink } from "../components/RecordLink";
 
 const MONTHS = [
   ["1", "January"],
@@ -19,8 +20,9 @@ const MONTHS = [
 
 export default function MainAccount() {
   const [detail, setDetail] = useState(null);
-  const [month, setMonth] = useState("");
-  const [year, setYear] = useState("");
+  const [sessions, setSessions] = useState([]);
+  const [month, setMonth] = useState(() => currentPeriod().month);
+  const [year, setYear] = useState(() => currentPeriod().year);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -30,7 +32,7 @@ export default function MainAccount() {
   const [amount, setAmount] = useState("");
 
   useEffect(() => {
-    load("", "").catch((err) => setError(err.message));
+    load(month, year).catch((err) => setError(err.message));
   }, []);
 
   async function load(nextMonth, nextYear) {
@@ -43,7 +45,12 @@ export default function MainAccount() {
     setError("");
     try {
       const query = nextMonth && nextYear ? `?month=${nextMonth}&year=${nextYear}` : "";
-      setDetail(await api(`/admin/main_accounts${query}`));
+      const [account, sessionRows] = await Promise.all([
+        api(`/admin/main_accounts${query}`),
+        api("/admin/sessions")
+      ]);
+      setDetail(account);
+      setSessions(sessionRows);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -55,6 +62,10 @@ export default function MainAccount() {
   const otherIncome = detail?.other_income || [];
   const summaries = detail?.summaries || [];
   const totals = detail?.totals || {};
+  const monthSessions = sessions
+    .filter((session) => matchesMonth(session, month, year))
+    .sort((a, b) => String(b.session_date || "").localeCompare(String(a.session_date || "")));
+  const sessionInflow = monthSessions.reduce((sum, session) => sum + Number(session.amount || 0), 0);
 
   function resetForm() {
     setDescription("");
@@ -166,6 +177,10 @@ export default function MainAccount() {
         <>
           <div className="cards">
             <article>
+              <span>Session inflow</span>
+              <strong>{formatAmount(sessionInflow)}</strong>
+            </article>
+            <article>
               <span>Other income</span>
               <strong>{formatAmount(totals.other_income)}</strong>
             </article>
@@ -196,6 +211,36 @@ export default function MainAccount() {
           ) : (
             <button type="button" onClick={openAdd}>Add</button>
           )}
+          <section className="panel">
+            <h2>Sessions</h2>
+            <p className="muted">{month && year ? "Sessions in the selected month. Their amounts are the session inflow." : "All sessions. Choose a month to limit this list."}</p>
+            {monthSessions.length ? (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Amount</th>
+                      <th>Session</th>
+                      <th>Client</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthSessions.map((session) => (
+                      <tr key={session.session_code}>
+                        <td data-label="Date">{formatDate(session.session_date)}</td>
+                        <td data-label="Amount">{formatAmount(session.amount)}</td>
+                        <td data-label="Session"><SessionLink code={session.session_code} /></td>
+                        <td data-label="Client"><ClientLink name={session.client?.name} phone={session.client?.phone} /></td>
+                        <td data-label="Status"><span className={`pill ${session.status}`}>{session.status || "—"}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="muted">{month && year ? "No sessions for this month." : "No sessions."}</p>}
+          </section>
           <section className="panel">
             <h2>Other income</h2>
             <p className="muted">Settled client support payins posted to the main account.</p>
@@ -309,4 +354,11 @@ function periodMessage(month, year) {
 
 function monthName(month) {
   return MONTHS.find(([value]) => Number(value) === Number(month))?.[1] || month || "—";
+}
+
+function matchesMonth(session, month, year) {
+  if (!month || !year) return true;
+  const match = String(session.session_date || "").match(/^(\d{4})-(\d{2})/);
+  if (!match) return false;
+  return Number(match[1]) === Number(year) && Number(match[2]) === Number(month);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { formatAmount, formatDate } from "../format";
+import { currentPeriod, formatAmount, formatDate } from "../format";
 
 const MONTHS = [
   ["1", "January"],
@@ -19,8 +19,8 @@ const MONTHS = [
 
 export default function TechAccount() {
   const [detail, setDetail] = useState(null);
-  const [month, setMonth] = useState("");
-  const [year, setYear] = useState("");
+  const [month, setMonth] = useState(() => currentPeriod().month);
+  const [year, setYear] = useState(() => currentPeriod().year);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -31,7 +31,7 @@ export default function TechAccount() {
   const [entryType, setEntryType] = useState("payin");
 
   useEffect(() => {
-    load("", "").catch((err) => setError(err.message));
+    load(month, year).catch((err) => setError(err.message));
   }, []);
 
   async function load(nextMonth, nextYear) {

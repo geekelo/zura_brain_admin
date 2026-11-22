@@ -15,6 +15,7 @@ const HISTORY_LABELS = {
   ended: "Ended",
   completed: "Completed",
   payment_verified: "Payment verified",
+  disputed: "Disputed",
   tipped: "Tipped"
 };
 

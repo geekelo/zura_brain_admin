@@ -4,7 +4,7 @@ import { api, getAdminCode } from "../api";
 import AdminNoteForm from "../components/AdminNoteForm";
 import { NoteItems } from "../components/SessionCard";
 import { SessionLink } from "../components/RecordLink";
-import { formatAmount, formatCycleLength, formatDate, formatRole } from "../format";
+import { currentPeriod, formatAmount, formatCycleLength, formatDate, formatRole } from "../format";
 
 const MONTHS = [
   ["1", "January"],
@@ -30,8 +30,8 @@ export default function Therapists() {
   const [active, setActive] = useState(true);
   const [selectedCode, setSelectedCode] = useState("");
   const [detail, setDetail] = useState(null);
-  const [month, setMonth] = useState("");
-  const [year, setYear] = useState("");
+  const [month, setMonth] = useState(() => currentPeriod().month);
+  const [year, setYear] = useState(() => currentPeriod().year);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -73,12 +73,13 @@ export default function Therapists() {
   async function openTherapist(therapist) {
     setSelectedCode(therapist.code);
     setDetail(null);
-    setMonth("");
-    setYear("");
+    const period = currentPeriod();
+    setMonth(period.month);
+    setYear(period.year);
     setError("");
     setNotice("");
     closeEntryForm();
-    await loadDetail(therapist.code, "", "");
+    await loadDetail(therapist.code, period.month, period.year);
   }
 
   async function loadDetail(nextCode, nextMonth, nextYear) {

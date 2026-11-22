@@ -129,6 +129,7 @@ main { padding: 1.75rem; }
 }
 
 .cards strong { font-size: 1.8rem; }
+.session-totals { margin-bottom: 1rem; }
 
 .refund-bar {
   display: flex;
@@ -139,6 +140,14 @@ main { padding: 1.75rem; }
   margin-bottom: 1rem;
 }
 .refund-bar p { margin: 0; font-weight: 600; }
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.2rem 0 1rem;
+}
 .toolbar, .split, .stack { display: flex; gap: 0.8rem; }
 .toolbar { align-items: center; margin-bottom: 1rem; }
 .toolbar input, .toolbar select { max-width: 280px; }
@@ -450,3 +459,6 @@ button.lightbox-close {
 
   .login { padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)); }
 }
+
+.dispute-images { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dispute-images img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }

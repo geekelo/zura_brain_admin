@@ -13,11 +13,11 @@ export function clearAdminCode() {
   sessionStorage.removeItem(CODE_KEY);
 }
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, form } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined
+    headers: form || !body ? undefined : { "Content-Type": "application/json" },
+    body: form || (body ? JSON.stringify(body) : undefined)
   });
 
   const data = await response.json().catch(() => ({}));

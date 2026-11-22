@@ -37,7 +37,8 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
     ["Started", history.started],
     ["Ended", history.ended],
     ["Payment verified", history.payment_verified],
-    ["Completed", history.completed]
+    ["Completed", history.completed],
+    ["Disputed", history.disputed]
   ];
 
   useEffect(() => {
@@ -259,6 +260,22 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
             })}
           </div>
         ) : <p className="muted">No payment methods.</p>}
+      </div>
+
+      <div className="session-block">
+        <h4>Disputes</h4>
+        {Array.isArray(session.disputes) && session.disputes.length ? (
+          <ul className="comments">
+            {session.disputes.map((dispute) => (
+              <li key={dispute.id}>
+                <strong>{dispute.description}</strong>
+                {dispute.resolved ? <span className="pill">Resolved</span> : <span className="pill disputed">Open</span>}
+                <span className="sub">{(dispute.thread || []).length} thread {(dispute.thread || []).length === 1 ? "message" : "messages"}</span>
+                {dispute.resolution?.text ? <span className="sub">{dispute.resolution.text}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted">No disputes.</p>}
       </div>
 
       <div className="session-block">

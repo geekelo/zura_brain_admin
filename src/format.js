@@ -54,6 +54,11 @@ export function formatStatus(status) {
   return labels[status] || status || "—";
 }
 
+export function currentPeriod() {
+  const now = new Date();
+  return { month: String(now.getMonth() + 1), year: String(now.getFullYear()) };
+}
+
 export function formatTime(value) {
   if (!value) return "—";
   const match = String(value).match(/T(\d{2}:\d{2})/);
