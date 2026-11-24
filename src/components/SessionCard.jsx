@@ -116,6 +116,17 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
     }), `Tip saved for ${therapist.name}.`);
   }
 
+  function untip(therapist) {
+    run(`untip-${therapist.name}`, () => api("/admin/session_therapists/tip", {
+      method: "DELETE",
+      body: {
+        ss: code,
+        name: therapist.name,
+        tc: getAdminCode()
+      }
+    }), `Tip removed for ${therapist.name}.`);
+  }
+
   function deleteSession() {
     if (!window.confirm(`Delete session ${code}?`)) return;
     setBusy("delete");
@@ -323,6 +334,16 @@ export default function SessionCard({ session, notes = [], onChange, onDeleted, 
                 required
               />
               <button type="submit" disabled={busy === `tip-${therapist.name}`}>Tip</button>
+              {Number(therapist.tip_amount) > 0 ? (
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={busy === `untip-${therapist.name}`}
+                  onClick={() => untip(therapist)}
+                >
+                  Untip
+                </button>
+              ) : null}
             </form>
           </div>
         )) : <p className="muted">No therapists.</p>}
