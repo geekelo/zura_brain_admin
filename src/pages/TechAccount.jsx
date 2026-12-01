@@ -19,6 +19,7 @@ const MONTHS = [
 
 export default function TechAccount() {
   const [detail, setDetail] = useState(null);
+  const [totalBalance, setTotalBalance] = useState(null);
   const [month, setMonth] = useState(() => currentPeriod().month);
   const [year, setYear] = useState(() => currentPeriod().year);
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,12 @@ export default function TechAccount() {
     setError("");
     try {
       const query = nextMonth && nextYear ? `?month=${nextMonth}&year=${nextYear}` : "";
-      setDetail(await api(`/admin/tech_accounts${query}`));
+      const [periodDetail, allDetail] = await Promise.all([
+        api(`/admin/tech_accounts${query}`),
+        nextMonth && nextYear ? api("/admin/tech_accounts") : Promise.resolve(null)
+      ]);
+      setDetail(periodDetail);
+      setTotalBalance(sumBalances((allDetail || periodDetail).summaries));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -169,6 +175,10 @@ export default function TechAccount() {
       {detail ? (
         <>
           <div className="cards">
+            <article>
+              <span>Total balance</span>
+              <strong>{formatAmount(totalBalance)}</strong>
+            </article>
             <article>
               <span>Payins</span>
               <strong>{formatAmount(totals.payins)}</strong>
@@ -302,4 +312,8 @@ function periodMessage(month, year) {
 
 function monthName(month) {
   return MONTHS.find(([value]) => Number(value) === Number(month))?.[1] || month || "—";
+}
+
+function sumBalances(summaries) {
+  return (summaries || []).reduce((sum, row) => sum + Number(row.balance || 0), 0);
 }

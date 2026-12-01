@@ -21,6 +21,7 @@ const MONTHS = [
 export default function MainAccount() {
   const [detail, setDetail] = useState(null);
   const [sessions, setSessions] = useState([]);
+  const [totalBalance, setTotalBalance] = useState(null);
   const [month, setMonth] = useState(() => currentPeriod().month);
   const [year, setYear] = useState(() => currentPeriod().year);
   const [loading, setLoading] = useState(true);
@@ -45,11 +46,13 @@ export default function MainAccount() {
     setError("");
     try {
       const query = nextMonth && nextYear ? `?month=${nextMonth}&year=${nextYear}` : "";
-      const [account, sessionRows] = await Promise.all([
+      const [account, allAccount, sessionRows] = await Promise.all([
         api(`/admin/main_accounts${query}`),
+        nextMonth && nextYear ? api("/admin/main_accounts") : Promise.resolve(null),
         api("/admin/sessions")
       ]);
       setDetail(account);
+      setTotalBalance(sumBalances((allAccount || account).summaries));
       setSessions(sessionRows);
     } catch (err) {
       setError(err.message);
@@ -176,6 +179,10 @@ export default function MainAccount() {
       {detail ? (
         <>
           <div className="cards">
+            <article>
+              <span>Total balance</span>
+              <strong>{formatAmount(totalBalance)}</strong>
+            </article>
             <article>
               <span>Session inflow</span>
               <strong>{formatAmount(sessionInflow)}</strong>
@@ -354,6 +361,10 @@ function periodMessage(month, year) {
 
 function monthName(month) {
   return MONTHS.find(([value]) => Number(value) === Number(month))?.[1] || month || "—";
+}
+
+function sumBalances(summaries) {
+  return (summaries || []).reduce((sum, row) => sum + Number(row.balance || 0), 0);
 }
 
 function matchesMonth(session, month, year) {
