@@ -32,6 +32,10 @@ export default function Therapists() {
   const [detail, setDetail] = useState(null);
   const [month, setMonth] = useState(() => currentPeriod().month);
   const [year, setYear] = useState(() => currentPeriod().year);
+  const [listMonth, setListMonth] = useState(() => currentPeriod().month);
+  const [listYear, setListYear] = useState(() => currentPeriod().year);
+  const [summaries, setSummaries] = useState([]);
+  const [loadingSummary, setLoadingSummary] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -52,11 +56,54 @@ export default function Therapists() {
     return rows;
   }
 
+  async function loadSummaries(rows, nextMonth = listMonth, nextYear = listYear) {
+    const periodError = periodMessage(nextMonth, nextYear);
+    if (periodError) {
+      setError(periodError);
+      setSummaries([]);
+      return;
+    }
+    setLoadingSummary(true);
+    setError("");
+    try {
+      const query = nextMonth && nextYear ? `?month=${nextMonth}&year=${nextYear}` : "";
+      const details = await Promise.all(
+        rows.map((therapist) =>
+          api(`/admin/therapists/${encodeURIComponent(therapist.code)}${query}`).catch(() => null)
+        )
+      );
+      const next = details
+        .filter(Boolean)
+        .map((detailRow) => {
+          const totals = detailRow.earnings?.totals || {};
+          return {
+            code: detailRow.code,
+            work_name: detailRow.work_name,
+            active: detailRow.active,
+            payins: Number(totals.payins || 0),
+            tip_share: Number(totals.session_therapist || 0)
+          };
+        })
+        .sort((left, right) => (right.payins + right.tip_share) - (left.payins + left.tip_share)
+          || String(left.work_name || "").localeCompare(String(right.work_name || "")));
+      setSummaries(next);
+    } catch (err) {
+      setError(err.message);
+      setSummaries([]);
+    } finally {
+      setLoadingSummary(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
     const therapistCode = codeParam ? decodeURIComponent(codeParam) : "";
     load().then((rows) => {
-      if (cancelled || (!therapistCode && !nameQuery)) return;
+      if (cancelled) return;
+      if (!therapistCode && !nameQuery) {
+        loadSummaries(rows);
+        return;
+      }
       const match = therapistCode
         ? rows.find((therapist) => therapist.code === therapistCode)
         : rows.find((therapist) => therapist.work_name === nameQuery);
@@ -110,6 +157,7 @@ export default function Therapists() {
     setNotice("");
     closeEntryForm();
     navigate("/therapists");
+    load().then((rows) => loadSummaries(rows, listMonth, listYear)).catch((err) => setError(err.message));
   }
 
   function resetEntryForm() {
@@ -196,7 +244,8 @@ export default function Therapists() {
       setWorkName("");
       setCode("");
       setNotice("Therapist created.");
-      await load();
+      const rows = await load();
+      await loadSummaries(rows, listMonth, listYear);
     } catch (err) {
       setError(err.message);
     }
@@ -217,7 +266,8 @@ export default function Therapists() {
         ? `${statusCode} is now ${nextCode} and ${active ? "active" : "inactive"}.`
         : `${statusCode} is now ${active ? "active" : "inactive"}.`);
       if (nextCode) setStatusCode(nextCode);
-      await load();
+      const rows = await load();
+      await loadSummaries(rows, listMonth, listYear);
     } catch (err) {
       setError(err.message);
     }
@@ -429,14 +479,69 @@ export default function Therapists() {
     );
   }
 
+  const totalPayins = summaries.reduce((sum, row) => sum + Number(row.payins || 0), 0);
+  const totalTipShare = summaries.reduce((sum, row) => sum + Number(row.tip_share || 0), 0);
+  const listRows = summaries.length
+    ? summaries
+    : therapists.map((therapist) => ({
+      code: therapist.code,
+      work_name: therapist.work_name,
+      active: therapist.active,
+      payins: null,
+      tip_share: null
+    }));
+
   return (
     <section>
       <header className="page-head">
         <h1>Therapists</h1>
         <p>Select a therapist to see her code and earnings.</p>
       </header>
+      <form
+        className="toolbar"
+        onSubmit={(event) => {
+          event.preventDefault();
+          loadSummaries(therapists, listMonth, listYear);
+        }}
+      >
+        <select aria-label="Month" value={listMonth} onChange={(event) => setListMonth(event.target.value)}>
+          <option value="">All months</option>
+          {MONTHS.map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <input
+          aria-label="Year"
+          inputMode="numeric"
+          placeholder="Year"
+          value={listYear}
+          onChange={(event) => setListYear(event.target.value)}
+        />
+        <button type="submit">Show month</button>
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => {
+            setListMonth("");
+            setListYear("");
+            loadSummaries(therapists, "", "");
+          }}
+        >
+          All records
+        </button>
+      </form>
       {error ? <p className="error">{error}</p> : null}
       {notice ? <p className="notice">{notice}</p> : null}
+      <div className="cards">
+        <article>
+          <span>Total payins</span>
+          <strong>{loadingSummary ? "…" : formatAmount(totalPayins)}</strong>
+        </article>
+        <article>
+          <span>Total tip share</span>
+          <strong>{loadingSummary ? "…" : formatAmount(totalTipShare)}</strong>
+        </article>
+      </div>
       <div className="split">
         <div className="table-wrap">
           <table>
@@ -444,13 +549,17 @@ export default function Therapists() {
               <tr>
                 <th>Work name</th>
                 <th>Status</th>
+                <th>Payins</th>
+                <th>Tip share</th>
               </tr>
             </thead>
             <tbody>
-              {therapists.map((therapist) => (
+              {listRows.map((therapist) => (
                 <tr key={therapist.code || therapist.work_name} onClick={() => navigate(`/therapists/${encodeURIComponent(therapist.code)}`)}>
                   <td data-label="Work name">{therapist.work_name}</td>
                   <td data-label="Status">{therapist.active ? "Active" : "Inactive"}</td>
+                  <td data-label="Payins">{loadingSummary ? "…" : formatAmount(therapist.payins)}</td>
+                  <td data-label="Tip share">{loadingSummary ? "…" : formatAmount(therapist.tip_share)}</td>
                 </tr>
               ))}
             </tbody>
