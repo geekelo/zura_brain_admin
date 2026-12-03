@@ -481,6 +481,7 @@ export default function Therapists() {
 
   const totalPayins = summaries.reduce((sum, row) => sum + Number(row.payins || 0), 0);
   const totalTipShare = summaries.reduce((sum, row) => sum + Number(row.tip_share || 0), 0);
+  const totalCombined = totalPayins + totalTipShare;
   const listRows = summaries.length
     ? summaries
     : therapists.map((therapist) => ({
@@ -541,6 +542,10 @@ export default function Therapists() {
           <span>Total tip share</span>
           <strong>{loadingSummary ? "…" : formatAmount(totalTipShare)}</strong>
         </article>
+        <article>
+          <span>Total</span>
+          <strong>{loadingSummary ? "…" : formatAmount(totalCombined)}</strong>
+        </article>
       </div>
       <div className="split">
         <div className="table-wrap">
@@ -551,6 +556,7 @@ export default function Therapists() {
                 <th>Status</th>
                 <th>Payins</th>
                 <th>Tip share</th>
+                <th>Total</th>
               </tr>
             </thead>
             <tbody>
@@ -560,6 +566,7 @@ export default function Therapists() {
                   <td data-label="Status">{therapist.active ? "Active" : "Inactive"}</td>
                   <td data-label="Payins">{loadingSummary ? "…" : formatAmount(therapist.payins)}</td>
                   <td data-label="Tip share">{loadingSummary ? "…" : formatAmount(therapist.tip_share)}</td>
+                  <td data-label="Total">{loadingSummary ? "…" : formatAmount(rowTotal(therapist))}</td>
                 </tr>
               ))}
             </tbody>
@@ -649,6 +656,11 @@ function MoneyList({ entries, empty, onUpdate, onDelete }) {
       </table>
     </div>
   );
+}
+
+function rowTotal(therapist) {
+  if (therapist.payins == null && therapist.tip_share == null) return null;
+  return Number(therapist.payins || 0) + Number(therapist.tip_share || 0);
 }
 
 function periodMessage(month, year) {
