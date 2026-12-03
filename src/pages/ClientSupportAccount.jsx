@@ -26,6 +26,7 @@ export default function ClientSupportAccount() {
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState([]);
   const [settleDescription, setSettleDescription] = useState("");
+  const [settleAccountType, setSettleAccountType] = useState("extra");
   const [sessionCode, setSessionCode] = useState("");
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
@@ -167,7 +168,8 @@ export default function ClientSupportAccount() {
         method: "POST",
         body: {
           description: settleDescription,
-          client_support_ids: selected
+          client_support_ids: selected,
+          account_type: settleAccountType
         }
       });
       setSettleDescription("");
@@ -286,6 +288,15 @@ export default function ClientSupportAccount() {
                 onChange={(event) => setSettleDescription(event.target.value)}
                 required
               />
+              <select
+                aria-label="Settlement account"
+                value={settleAccountType}
+                onChange={(event) => setSettleAccountType(event.target.value)}
+                required
+              >
+                <option value="extra">Extra</option>
+                <option value="main">Main</option>
+              </select>
               <button type="submit">Settle selected</button>
             </form>
             <SupportTable
